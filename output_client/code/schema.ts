@@ -1623,6 +1623,45 @@ export class Irealm_cultivatorConfig {
 
 }
 
+export class Irealm_enemy_skillConfig {
+
+    constructor(_buf_: ByteBuf) {
+        this.id = _buf_.ReadInt()
+        this.enemy_code = _buf_.ReadString()
+        this.skill = _buf_.ReadString()
+        this.name = _buf_.ReadString()
+        this.seal_tier = _buf_.ReadInt()
+        this.steal_to = _buf_.ReadString()
+    }
+
+    /**
+     * 固定正整数编号
+     */
+    readonly id: number
+    /**
+     * 敌人行为码（对应 realm_enemy 的 code）
+     */
+    readonly enemy_code: string
+    /**
+     * 招式标识：符箓招用符箓编号，首领固定招用行为键
+     */
+    readonly skill: string
+    /**
+     * 招式名称（只读）
+     */
+    readonly name: string
+    /**
+     * 封印等级：0 普通 / 1 核心 / 2 规则
+     */
+    readonly seal_tier: number
+    /**
+     * 可夺映射：禁法截获后交给玩家的符箓编号；留空表示无可执行映射
+     */
+    readonly steal_to: string
+
+
+}
+
 export class Irealm_enemyConfig {
 
     constructor(_buf_: ByteBuf) {
@@ -1785,6 +1824,7 @@ export class Irealm_ruleConfig {
         this.guard_seconds = _buf_.ReadInt()
         this.drink_percent = _buf_.ReadInt()
         this.nurture = _buf_.ReadInt()
+        this.spell_base = _buf_.ReadInt()
     }
 
     /**
@@ -1835,6 +1875,10 @@ export class Irealm_ruleConfig {
      * 养元在正常击杀时回复的生命
      */
     readonly nurture: number
+    /**
+     * 术法基准值B：境界标准生命，用于符箓直接术法攻击、治疗、普通护盾等成长数值；不随装备生命变化
+     */
+    readonly spell_base: number
 
 
 }
@@ -1981,6 +2025,64 @@ export class Irealm_talisman_hitConfig {
      * 该段基础伤害
      */
     readonly amount: number
+
+
+}
+
+export class Irealm_talisman_materialConfig {
+
+    constructor(_buf_: ByteBuf) {
+        this.id = _buf_.ReadInt()
+        this.recipe_id = _buf_.ReadInt()
+        this.item_id = _buf_.ReadInt()
+        this.count = _buf_.ReadInt()
+    }
+
+    /**
+     * 固定条目编号
+     */
+    readonly id: number
+    /**
+     * 所属配方编号
+     */
+    readonly recipe_id: number
+    /**
+     * 材料物品编号
+     */
+    readonly item_id: number
+    /**
+     * 消耗数量
+     */
+    readonly count: number
+
+
+}
+
+export class Irealm_talisman_recipeConfig {
+
+    constructor(_buf_: ByteBuf) {
+        this.id = _buf_.ReadInt()
+        this.talisman_id = _buf_.ReadInt()
+        this.wish_cost = _buf_.ReadInt()
+        this.make_count = _buf_.ReadInt()
+    }
+
+    /**
+     * 固定配方编号
+     */
+    readonly id: number
+    /**
+     * 成品符箓物品编号
+     */
+    readonly talisman_id: number
+    /**
+     * 制符愿力手工费
+     */
+    readonly wish_cost: number
+    /**
+     * 每次产出张数
+     */
+    readonly make_count: number
 
 
 }
@@ -4075,6 +4177,52 @@ export class realm_cultivator_spell {
 }
 
 /**
+ * 实时敌人招式封印分级与夺术映射
+ */
+export class realm_enemy_skill {
+    private _dataMap: Map<number, Irealm_enemy_skillConfig>
+
+    private _dataList: Irealm_enemy_skillConfig[]
+    private _loaded:boolean=false;
+    private _buf: ByteBuf;
+    constructor(_buf_: ByteBuf) {
+        this._buf = _buf_;
+        this._loaded = false;
+    }
+
+    private load():void{
+        if(this._loaded){
+            return;
+        }
+        let _buf_ = this._buf;
+        if(!_buf_){
+            console.error("_buf_ null");
+            return;
+        }
+        this._dataMap = new Map<number, Irealm_enemy_skillConfig>()
+        this._dataList = []
+
+        for(let n = _buf_.ReadInt(); n > 0; n--) {
+            let _v: Irealm_enemy_skillConfig
+            _v = new Irealm_enemy_skillConfig(_buf_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+
+        }
+        this._loaded = true;
+    }
+    getDataMap(): Map<number, Irealm_enemy_skillConfig> {this.load(); return this._dataMap; }
+
+    getDataList(): Irealm_enemy_skillConfig[] { this.load();return this._dataList; }
+
+    get(key: number): Irealm_enemy_skillConfig | undefined {
+		this.load();
+        return this._dataMap.get(key);
+    }
+
+}
+
+/**
  * 实时特性
  */
 export class realm_trait {
@@ -4212,6 +4360,98 @@ export class realm_gear_trait {
 
 }
 
+/**
+ * 符箓制符配方（手工费与产出）
+ */
+export class realm_talisman_recipe {
+    private _dataMap: Map<number, Irealm_talisman_recipeConfig>
+
+    private _dataList: Irealm_talisman_recipeConfig[]
+    private _loaded:boolean=false;
+    private _buf: ByteBuf;
+    constructor(_buf_: ByteBuf) {
+        this._buf = _buf_;
+        this._loaded = false;
+    }
+
+    private load():void{
+        if(this._loaded){
+            return;
+        }
+        let _buf_ = this._buf;
+        if(!_buf_){
+            console.error("_buf_ null");
+            return;
+        }
+        this._dataMap = new Map<number, Irealm_talisman_recipeConfig>()
+        this._dataList = []
+
+        for(let n = _buf_.ReadInt(); n > 0; n--) {
+            let _v: Irealm_talisman_recipeConfig
+            _v = new Irealm_talisman_recipeConfig(_buf_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+
+        }
+        this._loaded = true;
+    }
+    getDataMap(): Map<number, Irealm_talisman_recipeConfig> {this.load(); return this._dataMap; }
+
+    getDataList(): Irealm_talisman_recipeConfig[] { this.load();return this._dataList; }
+
+    get(key: number): Irealm_talisman_recipeConfig | undefined {
+		this.load();
+        return this._dataMap.get(key);
+    }
+
+}
+
+/**
+ * 符箓配方材料明细
+ */
+export class realm_talisman_material {
+    private _dataMap: Map<number, Irealm_talisman_materialConfig>
+
+    private _dataList: Irealm_talisman_materialConfig[]
+    private _loaded:boolean=false;
+    private _buf: ByteBuf;
+    constructor(_buf_: ByteBuf) {
+        this._buf = _buf_;
+        this._loaded = false;
+    }
+
+    private load():void{
+        if(this._loaded){
+            return;
+        }
+        let _buf_ = this._buf;
+        if(!_buf_){
+            console.error("_buf_ null");
+            return;
+        }
+        this._dataMap = new Map<number, Irealm_talisman_materialConfig>()
+        this._dataList = []
+
+        for(let n = _buf_.ReadInt(); n > 0; n--) {
+            let _v: Irealm_talisman_materialConfig
+            _v = new Irealm_talisman_materialConfig(_buf_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+
+        }
+        this._loaded = true;
+    }
+    getDataMap(): Map<number, Irealm_talisman_materialConfig> {this.load(); return this._dataMap; }
+
+    getDataList(): Irealm_talisman_materialConfig[] { this.load();return this._dataList; }
+
+    get(key: number): Irealm_talisman_materialConfig | undefined {
+		this.load();
+        return this._dataMap.get(key);
+    }
+
+}
+
 type ByteBufLoader = (file: string) => ByteBuf
 
 export class Tables {
@@ -4338,6 +4578,11 @@ export class Tables {
      * 实时修士符箓候选
      */
     get realm_cultivator_spell(): realm_cultivator_spell  { return this._realm_cultivator_spell;}
+    private _realm_enemy_skill: realm_enemy_skill
+    /**
+     * 实时敌人招式封印分级与夺术映射
+     */
+    get realm_enemy_skill(): realm_enemy_skill  { return this._realm_enemy_skill;}
     private _realm_trait: realm_trait
     /**
      * 实时特性
@@ -4353,6 +4598,16 @@ export class Tables {
      * 实时装备特性
      */
     get realm_gear_trait(): realm_gear_trait  { return this._realm_gear_trait;}
+    private _realm_talisman_recipe: realm_talisman_recipe
+    /**
+     * 符箓制符配方（手工费与产出）
+     */
+    get realm_talisman_recipe(): realm_talisman_recipe  { return this._realm_talisman_recipe;}
+    private _realm_talisman_material: realm_talisman_material
+    /**
+     * 符箓配方材料明细
+     */
+    get realm_talisman_material(): realm_talisman_material  { return this._realm_talisman_material;}
 
     static getTableNames(): string[] {
         let names: string[] = [];
@@ -4398,9 +4653,12 @@ export class Tables {
         names.push('realm_cultivator_gear');
         names.push('realm_cultivator_slot');
         names.push('realm_cultivator_spell');
+        names.push('realm_enemy_skill');
         names.push('realm_trait');
         names.push('realm_gear');
         names.push('realm_gear_trait');
+        names.push('realm_talisman_recipe');
+        names.push('realm_talisman_material');
         return names;
     }
 
@@ -4447,9 +4705,12 @@ export class Tables {
         this._realm_cultivator_gear = new realm_cultivator_gear(loader('realm_cultivator_gear'))
         this._realm_cultivator_slot = new realm_cultivator_slot(loader('realm_cultivator_slot'))
         this._realm_cultivator_spell = new realm_cultivator_spell(loader('realm_cultivator_spell'))
+        this._realm_enemy_skill = new realm_enemy_skill(loader('realm_enemy_skill'))
         this._realm_trait = new realm_trait(loader('realm_trait'))
         this._realm_gear = new realm_gear(loader('realm_gear'))
         this._realm_gear_trait = new realm_gear_trait(loader('realm_gear_trait'))
+        this._realm_talisman_recipe = new realm_talisman_recipe(loader('realm_talisman_recipe'))
+        this._realm_talisman_material = new realm_talisman_material(loader('realm_talisman_material'))
 
 
     }
